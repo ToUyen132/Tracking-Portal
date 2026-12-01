@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alcon Tracking Portal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Thư viện giao diện Lịch (Flatpickr) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    
+    <style>
+        :root {
+            --alcon-blue: #003B7B;
+            --alcon-light-blue: #005AAB;
+            --alcon-cyan: #00A0DF;
+            --bg-color: #F4F7FB;
+            --text-main: #1E293B;
+            --text-muted: #64748B;
+            --white: #FFFFFF;
+            --border: #E2E8F0;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.1);
+            --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            -webkit-font-smoothing: antialiased;
+            height: 100vh; overflow: hidden; display: flex; flex-direction: column;
+        }
+
+        /* Header */
+        header {
+            background: var(--white);
+            padding: 10px 30px; height: 60px; display: flex; align-items: center; justify-content: space-between; box-shadow: var(--shadow-sm); flex-shrink: 0; z-index: 100;
+        }
+        .header-left { display: flex; align-items: center; }
+        header img { height: 40px; margin-right: 15px; }
+        header h1 {
+            color: var(--alcon-blue); font-size: 18px; font-weight: 600; border-left: 2px solid var(--border); padding-left: 15px;
+        }
+
+        /* Navigation Menu */
+        .nav-container {
+            background: var(--white);
+            border-bottom: 1px solid var(--border);
+            padding: 0 30px;
+            display: flex;
+            gap: 40px;
+            flex-shrink: 0;
+        }
+        
+        .main-menu-btn {
+            background: none; border: none; padding: 15px 0; font-size: 15px; font-weight: 600; color: var(--text-muted); cursor: pointer; position: relative; transition: color 0.2s;
+        }
+        .main-menu-btn:hover { color: var(--text-main); }
+        .main-menu-btn.active { color: var(--alcon-blue); }
+        .main-menu-btn.active::after {
+            content: ''; position: absolute; bottom: -1px; left: 0; width: 100%; height: 3px; background: var(--alcon-blue); border-radius: 3px 3px 0 0;
+        }
+
+        /* Container Chính */
+        .container {
+            max-width: 1500px; width: 100%; margin: 0 auto; padding: 15px 20px; display: flex; flex-direction: column; flex: 1; min-height: 0; 
+        }
+
+        /* Sub Tabs */
+        .sub-tabs {
+            display: flex; gap: 15px; margin-bottom: 15px; flex-shrink: 0;
+        }
+        .sub-tab-btn {
+            background: #E2E8F0; border: none; padding: 6px 16px; font-size: 13px; font-weight: 600; color: var(--text-muted); border-radius: 20px; cursor: pointer; transition: all 0.2s;
+        }
+        .sub-tab-btn:hover { background: #CBD5E1; color: var(--text-main); }
+        .sub-tab-btn.active { background: var(--alcon-blue); color: var(--white); }
+
+        /* Dashboard Cards */
+        .dashboard-cards {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px; margin-bottom: 15px; flex-shrink: 0;
+        }
+        .card { background: var(--white); border-radius: 10px; padding: 15px 20px; box-shadow: var(--shadow-sm); display: flex; align-items: center; position: relative; }
+        .card::before { content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: var(--alcon-blue); }
+        .card-icon { background: rgba(0, 59, 123, 0.1); color: var(--alcon-blue); width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; margin-right: 15px; }
+        .card-content h3 { font-size: 13px; color: var(--text-muted); font-weight: 500; margin-bottom: 3px; }
+        .card-content p { font-size: 20px; font-weight: 700; color: var(--alcon-blue); }
+
+        /* Toolbar */
+        .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-shrink: 0; }
+        .search-box { position: relative; width: 280px; }
+        .search-box input { width: 100%; padding: 8px 15px 8px 35px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; outline: none; }
+        .search-box input:focus { border-color: var(--alcon-blue); box-shadow: 0 0 0 3px rgba(0,59,123,0.1); }
+        .search-box svg { position: absolute; left: 10px; top: 9px; width: 16px; height: 16px; fill: var(--text-muted); }
+        .btn { background: var(--alcon-blue); color: var(--white); border: none; padding: 8px 16px; font-size: 13px; border-radius: 8px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+        .btn:hover { background: var(--alcon-light-blue); }
+
+        /* Table Container */
+        .table-container { background: var(--white); border-radius: 10px; box-shadow: var(--shadow-sm); flex: 1; overflow: auto; position: relative; }
+        table { width: 100%; min-width: 1300px; border-collapse: collapse; }
+        th { background-color: #F8FAFC; color: var(--text-muted); font-weight: 600; text-transform: uppercase; font-size: 11px; padding: 12px 10px; border-bottom: 2px solid var(--border); white-space: nowrap; position: sticky; top: 0; z-index: 10; }
+        td { padding: 10px; font-size: 13px; border-bottom: 1px solid var(--border); color: var(--text-main); vertical-align: middle; }
+        .col-quyenloi, .col-note { max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        tr:hover { background-color: #F1F5F9; }
+        .event-name { font-weight: 600; color: var(--alcon-blue); }
+
+        /* Cố định cột Thao tác */
+        th:first-child, td:first-child { position: sticky; left: 0; background-color: inherit; z-index: 5; border-right: 1px solid var(--border); }
+        th:first-child { background-color: #F8FAFC; z-index: 11; }
+        td:first-child { background-color: var(--white); }
+        tr:hover td:first-child { background-color: #F1F5F9; }
+
+        /* Category Label Style */
+        .cat-label { display: inline-block; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; }
+        .cat-thirdparty { background: #E0E7FF; color: #3730A3; border: 1px solid #C7D2FE; }
+        .cat-standalone { background: #FCE7F3; color: #9D174D; border: 1px solid #FBCFE8; }
+        .cat-purchase { background: #E5E7EB; color: #374151; border: 1px solid #D1D5DB; }
+
+        /* Inline Select */
+        .status-select { padding: 4px 26px 4px 10px; border-radius: 20px; border: none; font-size: 12px; font-weight: 600; cursor: pointer; outline: none; appearance: none; background-repeat: no-repeat; background-position-x: 90%; background-position-y: center; background-size: 10px; }
+        .status-select.done { background-color: #ECFDF5; color: #059669; background-image: url('data:image/svg+xml;utf8,<svg fill="%23059669" height="24" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M7 10l5 5 5-5z"/></svg>'); }
+        .status-select.pending { background-color: #FFFBEB; color: #D97706; background-image: url('data:image/svg+xml;utf8,<svg fill="%23D97706" height="24" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M7 10l5 5 5-5z"/></svg>'); }
+        .status-select.na { background-color: #F1F5F9; color: #64748B; background-image: url('data:image/svg+xml;utf8,<svg fill="%2364748B" height="24" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M7 10l5 5 5-5z"/></svg>'); }
+
+        /* Action Buttons */
+        .action-actions { display: flex; align-items: center; justify-content: center; gap: 6px; }
+        .action-btn { background: none; border: none; cursor: pointer; color: var(--text-muted); padding: 6px; border-radius: 6px; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+        .btn-edit:hover { color: var(--alcon-blue); background: #E2E8F0; }
+        .btn-delete:hover { color: #EF4444; background: #FEE2E2; }
+
+        /* Modal */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.6); justify-content: center; align-items: center; z-index: 1000; }
+        .modal { background: var(--white); padding: 25px; border-radius: 12px; width: 650px; max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-lg); }
+        .modal h3 { color: var(--alcon-blue); margin-bottom: 20px; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: 500; font-size: 13px; color: var(--text-muted); }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; outline: none; background: #F8FAFC; }
+        .form-group textarea { resize: vertical; min-height: 60px; }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--alcon-blue); background: var(--white); }
+        
+        #inputDate { background-image: url('data:image/svg+xml;utf8,<svg fill="%2364748B" viewBox="0 0 24 24" width="18" height="18" xmlns="http://www.w3.org/2000/svg"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>'); background-repeat: no-repeat; background-position: 97% center; padding-right: 35px; cursor: pointer; }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+        .btn-cancel { background: #F1F5F9; color: var(--text-muted); }
+        .btn-cancel:hover { background: #E2E8F0; }
+
+        .d-none { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-left">
+            <img src="logo Alcon.png" alt="Alcon Logo">
+            <h1>Tracking Portal</h1>
+        </div>
+    </header>
+
+    <!-- Main Navigation Menu -->
+    <div class="nav-container">
+        <button class="main-menu-btn active" data-category="event">Quản lý Sự Kiện</button>
+        <button class="main-menu-btn" data-category="purchase">Quản lý Mua Hàng</button>
+    </div>
+
+    <div class="container">
+        
+        <!-- Sub Tabs Chuyển Đổi Năm -->
+        <div class="sub-tabs">
+            <button class="sub-tab-btn active" data-year="2026" id="tabBtn2026">Sự kiện 2026</button>
+            <button class="sub-tab-btn" data-year="2027" id="tabBtn2027">Sự kiện 2027</button>
+        </div>
+
+        <!-- Dashboard Summary -->
+        <div class="dashboard-cards">
+            <div class="card">
+                <div class="card-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                </div>
+                <div class="card-content">
+                    <h3 id="labelTotalBudget">Tổng Ngân Sách</h3>
+                    <p id="totalBudget">0 đ</p>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                </div>
+                <div class="card-content">
+                    <h3 id="labelTotalItems">Sự Kiện Tham Gia</h3>
+                    <p id="totalEvents">0</p>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-icon" style="color: #D97706; background: #FFFBEB;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                </div>
+                <div class="card-content">
+                    <h3>Chờ Thanh Toán</h3>
+                    <p id="pendingPayments">0</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toolbar -->
+        <div class="toolbar">
+            <div class="search-box">
+                <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                <input type="text" id="searchInput" placeholder="Tìm kiếm nội dung, mã ID...">
+            </div>
+            <button class="btn" id="btnAddNew">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                <span id="btnAddNewLabel">Thêm Sự Kiện</span>
+            </button>
+        </div>
+
+        <!-- Table Container -->
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="text-align: center; width: 100px;">Thao tác</th>
+                        <th id="colHeaderType">Phân Loại</th>
+                        <th>Ngày / Thời gian</th>
+                        <th id="colHeaderName">Bệnh viện / Sự kiện</th>
+                        <th>Mã ID</th>
+                        <th>Số tiền (VNĐ)</th>
+                        <th id="colHeaderQuyenLoi">Quyền lợi tài trợ</th>
+                        <th>Ghi chú</th>
+                        <th>Close Out</th>
+                        <th>Thanh Toán</th>
+                    </tr>
+                </thead>
+
+                <!-- --- NHÓM BẢNG QUẢN LÝ SỰ KIỆN --- -->
+                <tbody id="tbody-event-2026" class="data-tbody">
+                    <tr>
+                        <td>
+                            <div class="action-actions">
+                                <button class="action-btn btn-edit" title="Chỉnh sửa"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg></button>
+                                <button class="action-btn btn-delete" title="Xóa"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg></button>
+                            </div>
+                        </td>
+                        <td class="col-type" data-type="standalone"><span class="cat-label cat-standalone">Stand Alone</span></td>
+                        <td class="col-date" data-raw-date="20.06.2026">20.06.2026</td>
+                        <td class="event-name col-event">HN ĐH Y DƯỢC - BCV</td>
+                        <td class="col-medcompli">153016</td>
+                        <td class="amount-val col-amount">78,000,000</td>
+                        <td class="col-quyenloi" title="Chưa có bài present">Chưa có bài present</td>
+                        <td class="col-note" title="Nhận HD của các Bsi sau: 1. Thù lao...">Nhận HD của các Bsi sau: 1. Thù lao...</td>
+                        <td class="status-cell" data-type="closeout" data-value="Chưa có"></td>
+                        <td class="status-cell" data-type="payment" data-value="Chưa có"></td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <div class="action-actions">
+                                <button class="action-btn btn-edit" title="Chỉnh sửa"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg></button>
+                                <button class="action-btn btn-delete" title="Xóa"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg></button>
+                            </div>
+                        </td>
+                        <td class="col-type" data-type="thirdparty"><span class="cat-label cat-thirdparty">3rd Party</span></td>
+                        <td class="col-date" data-raw-date="24.04.2026 to 25.04.2026">24 - 25.04.2026</td>
+                        <td class="event-name col-event">FORESIGHT 2026 - BVM TÂY NGUYÊN</td>
+                        <td class="col-medcompli">-</td>
+                        <td class="amount-val col-amount">31,000,000</td>
+                        <td class="col-quyenloi" title="-">-</td>
+                        <td class="col-note" title="-">-</td>
+                        <td class="status-cell" data-type="closeout" data-value="Đã close"></td>
+                        <td class="status-cell" data-type="payment" data-value="Đã TT"></td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <div class="action-actions">
+                                <button class="action-btn btn-edit" title="Chỉnh sửa"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg></button>
+                                <button class="action-btn btn-delete" title="Xóa"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg></button>
+                            </div>
+                        </td>
+                        <td class="col-type" data-type="thirdparty"><span class="cat-label cat-thirdparty">3rd Party</span></td>
+                        <td class="col-date" data-raw-date="21.11.2026 to 22.11.2026">21 - 22.11.2026</td>
+                        <td class="event-name col-event">BVM TÂY NGUYÊN - HN AmplifEYE 2026</td>
+                        <td class="col-medcompli">172361</td>
+                        <td class="amount-val col-amount">31,000,000</td>
+                        <td class="col-quyenloi" title="Bài giới thiệu sản phẩm 10 phút hoặc trưng bày 01 Standee...">Bài giới thiệu sản phẩm 10 phút hoặc trưng bày 01 Standee...</td>
+                        <td class="col-note" title="-">-</td>
+                        <td class="status-cell" data-type="closeout" data-value="Chưa close"></td>
+                        <td class="status-cell" data-type="payment" data-value="Chưa TT"></td>
+                    </tr>
+                </tbody>
+
+                <tbody id="tbody-event-2027" class="data-tbody d-none">
+                    <tr>
+                        <td>
+                            <div class="action-actions">
+                                <button class="action-btn btn-edit" title="Chỉnh sửa"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg></button>
+                                <button class="action-btn btn-delete" title="Xóa"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg></button>
+                            </div>
+                        </td>
+                        <td class="col-type" data-type="thirdparty"><span class="cat-label cat-thirdparty">3rd Party</span></td>
+                        <td class="col-date" data-raw-date="10.03.2027 to 12.03.2027">10 - 12.03.2027</td>
+                        <td class="event-name col-event">HỘI NGHỊ NHÃN KHOA 2027 (Dự kiến)</td>
+                        <td class="col-medcompli">-</td>
+                        <td class="amount-val col-amount">150,000,000</td>
+                        <td class="col-quyenloi" title="Gian hàng trưng bày 18m2">Gian hàng trưng bày 18m2</td>
+                        <td class="col-note" title="Lên kế hoạch xin ngân sách sớm">Lên kế hoạch xin ngân sách sớm</td>
+                        <td class="status-cell" data-type="closeout" data-value="Chưa có"></td>
+                        <td class="status-cell" data-type="payment" data-value="Chưa có"></td>
+                    </tr>
+                </tbody>
+
+                <!-- --- NHÓM BẢNG QUẢN LÝ MUA HÀNG --- -->
+                <tbody id="tbody-purchase-2026" class="data-tbody d-none">
+                    <tr>
+                        <td>
+                            <div class="action-actions">
+                                <button class="action-btn btn-edit" title="Chỉnh sửa"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg></button>
+                                <button class="action-btn btn-delete" title="Xóa"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg></button>
+                            </div>
+                        </td>
+                        <td class="col-type" data-type="purchase"><span class="cat-label cat-purchase">Mua hàng</span></td>
+                        <td class="col-date" data-raw-date="01.10.2026">01.10.2026</td>
+                        <td class="event-name col-event">Đặt sản xuất Standee hội nghị</td>
+                        <td class="col-medcompli">PRC-9988</td>
+                        <td class="amount-val col-amount">12,500,000</td>
+                        <td class="col-quyenloi" title="Nhà cung cấp: ABC Print">NCC: ABC Print</td>
+                        <td class="col-note" title="Cần gấp trước 15.10">Cần gấp trước 15.10</td>
+                        <td class="status-cell" data-type="closeout" data-value="Đã close"></td>
+                        <td class="status-cell" data-type="payment" data-value="Chưa TT"></td>
+                    </tr>
+                </tbody>
+
+                <tbody id="tbody-purchase-2027" class="data-tbody d-none">
+                    <!-- Trống -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal Form -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal">
+            <h3 id="modalTitle">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--alcon-cyan)"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                <span>Thêm Mới</span>
+            </h3>
+            <form id="dataForm">
+                <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 10px;">
+                    <div class="form-group" id="groupType">
+                        <label>Phân loại sự kiện</label>
+                        <select id="inputType">
+                            <option value="thirdparty">3rd Party</option>
+                            <option value="standalone">Stand Alone</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Ngày / Thời gian (1 ngày hoặc quét 1 khoảng)</label>
+                        <input type="text" id="inputDate" placeholder="Nhấn chọn lịch..." required readonly>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label id="labelFormEvent">Tên Bệnh viện / Sự kiện</label>
+                    <input type="text" id="inputEvent" placeholder="Nhập tên hạng mục..." required>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div class="form-group">
+                        <label>Mã ID (Medcompli/PO)</label>
+                        <input type="text" id="inputMedcompli" placeholder="Nhập mã...">
+                    </div>
+                    <div class="form-group">
+                        <label>Số tiền (VNĐ)</label>
+                        <input type="text" id="inputAmount" placeholder="VD: 50,000,000" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label id="labelFormQuyenLoi">Quyền lợi tài trợ</label>
+                    <textarea id="inputQuyenLoi" placeholder="Nhập thông tin..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Ghi chú</label>
+                    <textarea id="inputNote" placeholder="Ghi chú thêm..."></textarea>
+                </div>
+
+                <div id="statusSelectorsGroup" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div class="form-group">
+                        <label>Tình trạng Close Out</label>
+                        <select id="inputCloseout">
+                            <option value="Chưa có">Chưa có</option>
+                            <option value="Đã close">Đã close</option>
+                            <option value="Chưa close">Chưa close</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Tình trạng Thanh Toán</label>
+                        <select id="inputPayment">
+                            <option value="Chưa có">Chưa có</option>
+                            <option value="Đã TT">Đã TT</option>
+                            <option value="Chưa TT">Chưa TT</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-cancel" id="btnCancel">Hủy Bỏ</button>
+                    <button type="submit" class="btn">Lưu Thông Tin</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Script Thư Viện Lịch -->
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://npmcdn.com/flatpickr/dist/l10n/vn.js"></script>
+
+    <script>
+        let currentCategory = 'event'; 
+        let currentYear = '2026';      
+
+        const datePicker = flatpickr("#inputDate", { mode: "range", dateFormat: "d.m.Y", locale: "vn" });
+
+        function formatDisplayDate(rawStr) {
+            if (!rawStr || !rawStr.includes(' to ')) return rawStr;
+            const parts = rawStr.split(' to ');
+            const [d1, m1, y1] = parts[0].split('.');
+            const [d2, m2, y2] = parts[1].split('.');
+            if (y1 === y2 && m1 === m2) return `${d1} - ${d2}.${m2}.${y2}`;
+            return `${parts[0]} - ${parts[1]}`;
+        }
+
+        // ĐỔI TAB CHÍNH
+        const mainBtns = document.querySelectorAll('.main-menu-btn');
+        mainBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                mainBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentCategory = btn.dataset.category;
+                updateView();
+            });
+        });
+
+        // ĐỔI TAB PHỤ
+        const subBtns = document.querySelectorAll('.sub-tab-btn');
+        subBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                subBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentYear = btn.dataset.year;
+                updateView();
+            });
+        });
+
+        function updateView() {
+            document.querySelectorAll('.data-tbody').forEach(tb => tb.classList.add('d-none'));
+            const activeTbodyId = `tbody-${currentCategory}-${currentYear}`;
+            document.getElementById(activeTbodyId).classList.remove('d-none');
+            
+            if (currentCategory === 'event') {
+                // Đổi nhãn Tab năm
+                document.getElementById('tabBtn2026').innerText = 'Sự kiện 2026';
+                document.getElementById('tabBtn2027').innerText = 'Sự kiện 2027';
+
+                document.getElementById('colHeaderType').style.display = '';
+                document.getElementById('colHeaderName').innerText = 'Bệnh viện / Sự kiện';
+                document.getElementById('colHeaderQuyenLoi').innerText = 'Quyền lợi tài trợ';
+                document.getElementById('btnAddNewLabel').innerText = 'Thêm Sự Kiện';
+                document.getElementById('labelTotalItems').innerText = 'Sự Kiện Tham Gia';
+                document.getElementById('labelFormEvent').innerText = 'Tên Bệnh viện / Sự kiện';
+                document.getElementById('labelFormQuyenLoi').innerText = 'Quyền lợi tài trợ';
+                document.querySelectorAll('.col-type').forEach(td => td.style.display = '');
+                document.getElementById('groupType').style.display = '';
+            } else {
+                // Đổi nhãn Tab năm
+                document.getElementById('tabBtn2026').innerText = 'Mua hàng 2026';
+                document.getElementById('tabBtn2027').innerText = 'Mua hàng 2027';
+
+                document.getElementById('colHeaderType').style.display = 'none';
+                document.getElementById('colHeaderName').innerText = 'Tên Hạng Mục Mua Hàng';
+                document.getElementById('colHeaderQuyenLoi').innerText = 'Thông tin NCC / Chi tiết';
+                document.getElementById('btnAddNewLabel').innerText = 'Thêm Mua Hàng';
+                document.getElementById('labelTotalItems').innerText = 'Hạng Mục Đã Đặt';
+                document.getElementById('labelFormEvent').innerText = 'Tên Hạng Mục Mua Hàng';
+                document.getElementById('labelFormQuyenLoi').innerText = 'Thông tin NCC / Chi tiết';
+                document.querySelectorAll('.col-type').forEach(td => td.style.display = 'none');
+                document.getElementById('groupType').style.display = 'none';
+            }
+
+            document.getElementById('searchInput').value = '';
+            filterTable('');
+            updateDashboard();
+        }
+
+        const btnAddNew = document.getElementById('btnAddNew');
+        const modalOverlay = document.getElementById('modalOverlay');
+        const btnCancel = document.getElementById('btnCancel');
+        const dataForm = document.getElementById('dataForm');
+        const searchInput = document.getElementById('searchInput');
+        let currentRowEdit = null;
+
+        const statusOptions = { closeout: ["Chưa có", "Đã close", "Chưa close"], payment: ["Chưa có", "Đã TT", "Chưa TT"] };
+        function getStatusClass(status) {
+            const s = status.toLowerCase();
+            if (s.includes('đã')) return 'done';
+            if (s.includes('chưa c') || status === '-') return 'na';
+            return 'pending';
+        }
+
+        function renderStatusCell(cell) {
+            const type = cell.dataset.type;
+            const value = cell.dataset.value;
+            const options = statusOptions[type];
+            cell.innerHTML = '';
+            const select = document.createElement('select');
+            select.className = `status-select ${getStatusClass(value)}`;
+            options.forEach(opt => {
+                const option = document.createElement('option');
+                option.value = opt;
+                option.textContent = (opt === 'Chưa có' ? '● ' : '● ') + opt;
+                if (opt === value) option.selected = true;
+                select.appendChild(option);
+            });
+            select.addEventListener('change', function() {
+                cell.dataset.value = this.value;
+                this.className = `status-select ${getStatusClass(this.value)}`;
+                updateDashboard();
+            });
+            cell.appendChild(select);
+        }
+
+        function attachEditEvent(btn, row) {
+            btn.addEventListener('click', () => {
+                currentRowEdit = row; 
+                document.getElementById('modalTitle').querySelector('span').innerText = 'Chỉnh sửa (' + currentYear + ')';
+                const rawDate = row.querySelector('.col-date').getAttribute('data-raw-date');
+                datePicker.setDate(rawDate);
+                document.getElementById('inputEvent').value = row.querySelector('.col-event').innerText;
+                document.getElementById('inputMedcompli').value = row.querySelector('.col-medcompli').innerText;
+                document.getElementById('inputAmount').value = row.querySelector('.col-amount').innerText;
+                document.getElementById('inputQuyenLoi').value = row.querySelector('.col-quyenloi').getAttribute('title');
+                document.getElementById('inputNote').value = row.querySelector('.col-note').getAttribute('title');
+                
+                if(currentCategory === 'event') {
+                    document.getElementById('inputType').value = row.querySelector('.col-type').dataset.type;
+                }
+
+                document.getElementById('statusSelectorsGroup').style.display = 'none';
+                modalOverlay.style.display = 'flex';
+            });
+        }
+
+        function attachDeleteEvent(btn, row) {
+            btn.addEventListener('click', () => {
+                if (confirm('Bạn có chắc chắn muốn xóa dòng này không? Việc này không thể hoàn tác.')) {
+                    row.remove();
+                    updateDashboard();
+                }
+            });
+        }
+
+        function initializeTables() {
+            document.querySelectorAll('.status-cell').forEach(renderStatusCell);
+            document.querySelectorAll('.data-tbody tr').forEach(row => {
+                const editBtn = row.querySelector('.btn-edit');
+                const deleteBtn = row.querySelector('.btn-delete');
+                if(editBtn) attachEditEvent(editBtn, row);
+                if(deleteBtn) attachDeleteEvent(deleteBtn, row);
+            });
+        }
+        initializeTables();
+
+        btnAddNew.addEventListener('click', () => {
+            currentRowEdit = null; 
+            document.getElementById('modalTitle').querySelector('span').innerText = `Thêm Mới (${currentYear})`;
+            dataForm.reset();
+            datePicker.clear();
+            document.getElementById('statusSelectorsGroup').style.display = 'grid';
+            modalOverlay.style.display = 'flex';
+        });
+
+        btnCancel.addEventListener('click', () => { modalOverlay.style.display = 'none'; });
+
+        function formatMoney(amount) {
+            let num = amount.replace(/,/g, '').replace(/\D/g, '');
+            return num ? Number(num).toLocaleString('en-US') : '0';
+        }
+        document.getElementById('inputAmount').addEventListener('input', function(e) { this.value = formatMoney(this.value); });
+
+        function updateDashboard() {
+            const activeTbody = document.getElementById(`tbody-${currentCategory}-${currentYear}`);
+            const rows = activeTbody.querySelectorAll('tr');
+            let totalBudget = 0, pendingCount = 0, visibleEvents = 0;
+
+            rows.forEach(row => {
+                if(row.style.display !== 'none') {
+                    visibleEvents++;
+                    const amountText = row.querySelector('.col-amount').innerText;
+                    totalBudget += Number(amountText.replace(/,/g, ''));
+                    // Index thay đổi khi tab có hoặc không có cột Phân Loại
+                    const paymentColIndex = (currentCategory === 'event') ? 9 : 8; 
+                    const paymentSelect = row.cells[paymentColIndex] ? row.cells[paymentColIndex].querySelector('select') : null;
+                    if (paymentSelect && paymentSelect.value === 'Chưa TT') pendingCount++;
+                }
+            });
+
+            document.getElementById('totalEvents').innerText = visibleEvents;
+            document.getElementById('totalBudget').innerText = totalBudget.toLocaleString('en-US') + ' đ';
+            document.getElementById('pendingPayments').innerText = pendingCount;
+        }
+
+        dataForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const rawDate = document.getElementById('inputDate').value;
+            const displayDate = formatDisplayDate(rawDate);
+            const event = document.getElementById('inputEvent').value;
+            const medcompli = document.getElementById('inputMedcompli').value || '-';
+            const amount = document.getElementById('inputAmount').value || '0';
+            const quyenloi = document.getElementById('inputQuyenLoi').value || '-';
+            const note = document.getElementById('inputNote').value || '-';
+
+            let typeHtml = ''; 
+            if (currentCategory === 'event') {
+                const eventType = document.getElementById('inputType').value; 
+                const typeLabel = (eventType === 'thirdparty') ? '3rd Party' : 'Stand Alone';
+                const typeClass = (eventType === 'thirdparty') ? 'cat-thirdparty' : 'cat-standalone';
+                typeHtml = `<td class="col-type" data-type="${eventType}"><span class="cat-label ${typeClass}">${typeLabel}</span></td>`;
+            } else {
+                typeHtml = `<td class="col-type" data-type="purchase" style="display:none;"><span class="cat-label cat-purchase">Mua hàng</span></td>`;
+            }
+
+            if (currentRowEdit) {
+                currentRowEdit.querySelector('.col-date').innerText = displayDate;
+                currentRowEdit.querySelector('.col-date').setAttribute('data-raw-date', rawDate);
+                currentRowEdit.querySelector('.col-event').innerText = event;
+                currentRowEdit.querySelector('.col-medcompli').innerText = medcompli;
+                currentRowEdit.querySelector('.col-amount').innerText = amount;
+                currentRowEdit.querySelector('.col-quyenloi').innerText = quyenloi;
+                currentRowEdit.querySelector('.col-quyenloi').setAttribute('title', quyenloi);
+                currentRowEdit.querySelector('.col-note').innerText = note;
+                currentRowEdit.querySelector('.col-note').setAttribute('title', note);
+                
+                if (currentCategory === 'event') {
+                    const eventType = document.getElementById('inputType').value;
+                    const typeLabel = (eventType === 'thirdparty') ? '3rd Party' : 'Stand Alone';
+                    const typeClass = (eventType === 'thirdparty') ? 'cat-thirdparty' : 'cat-standalone';
+                    currentRowEdit.querySelector('.col-type').dataset.type = eventType;
+                    currentRowEdit.querySelector('.col-type').innerHTML = `<span class="cat-label ${typeClass}">${typeLabel}</span>`;
+                }
+            } else {
+                const closeout = document.getElementById('inputCloseout').value;
+                const payment = document.getElementById('inputPayment').value;
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>
+                        <div class="action-actions">
+                            <button class="action-btn btn-edit" title="Chỉnh sửa"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg></button>
+                            <button class="action-btn btn-delete" title="Xóa"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg></button>
+                        </div>
+                    </td>
+                    ${typeHtml}
+                    <td class="col-date" data-raw-date="${rawDate}">${displayDate}</td>
+                    <td class="event-name col-event">${event}</td>
+                    <td class="col-medcompli">${medcompli}</td>
+                    <td class="amount-val col-amount">${amount}</td>
+                    <td class="col-quyenloi" title="${quyenloi}">${quyenloi}</td>
+                    <td class="col-note" title="${note}">${note}</td>
+                    <td class="status-cell" data-type="closeout" data-value="${closeout}"></td>
+                    <td class="status-cell" data-type="payment" data-value="${payment}"></td>
+                `;
+                const activeTbody = document.getElementById(`tbody-${currentCategory}-${currentYear}`);
+                activeTbody.insertBefore(tr, activeTbody.firstChild);
+                
+                const newStatusCells = tr.querySelectorAll('.status-cell');
+                newStatusCells.forEach(renderStatusCell);
+                attachEditEvent(tr.querySelector('.btn-edit'), tr);
+                attachDeleteEvent(tr.querySelector('.btn-delete'), tr);
+            }
+            updateDashboard();
+            modalOverlay.style.display = 'none';
+        });
+
+        function filterTable(filterText) {
+            const activeTbody = document.getElementById(`tbody-${currentCategory}-${currentYear}`);
+            const rows = activeTbody.querySelectorAll('tr');
+            rows.forEach(row => {
+                const text = row.innerText.toLowerCase();
+                row.style.display = text.includes(filterText) ? '' : 'none';
+            });
+        }
+
+        searchInput.addEventListener('keyup', function() {
+            filterTable(this.value.toLowerCase());
+            updateDashboard(); 
+        });
+
+        updateView();
+    </script>
+</body>
+</html>
