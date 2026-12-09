@@ -89,7 +89,7 @@
 
         /* Table */
         .table-container { background: var(--white); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); border: 1px solid var(--border-color); flex: 1; overflow: auto; position: relative; }
-        table { width: 100%; min-width: 1300px; border-collapse: collapse; }
+        table { width: 100%; min-width: 1420px; border-collapse: collapse; }
         th { background-color: var(--white); color: var(--text-gray); font-weight: 700; text-transform: uppercase; font-size: 11px; padding: 16px 12px; border-bottom: 1px solid var(--border-color); white-space: nowrap; position: sticky; top: 0; z-index: 10; }
         td { padding: 14px 12px; font-size: 13px; border-bottom: 1px solid var(--border-color); color: var(--text-dark); vertical-align: middle; }
         tr:hover { background-color: #F8FAFC; }
@@ -209,7 +209,7 @@
                 <div class="toolbar-left">
                     <div class="search-box">
                         <i class="fa-solid fa-magnifying-glass"></i>
-                        <input type="text" id="searchInput" placeholder="Tìm kiếm nội dung, mã ID...">
+                        <input type="text" id="searchInput" placeholder="Tìm kiếm nội dung, sale, mã ID...">
                     </div>
                     <button class="btn-filter"><i class="fa-solid fa-sliders"></i></button>
                 </div>
@@ -224,6 +224,7 @@
                             <th id="colHeaderType">Phân Loại</th>
                             <th>Ngày / Thời gian</th>
                             <th id="colHeaderName">Bệnh viện / Sự kiện</th>
+                            <th>Sale phụ trách</th>
                             <th>Mã ID</th>
                             <th>Số tiền (VNĐ)</th>
                             <th id="colHeaderQuyenLoi">Quyền lợi / NCC</th>
@@ -233,7 +234,7 @@
                         </tr>
                     </thead>
                     <tbody id="dataTableBody">
-                        <tr class="loader-row"><td colspan="10">Đang tải dữ liệu từ máy chủ...</td></tr>
+                        <tr class="loader-row"><td colspan="11">Đang tải dữ liệu từ máy chủ...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -261,9 +262,15 @@
                     </div>
                 </div>
                 
-                <div class="form-group">
-                    <label id="labelFormEvent">Tên Bệnh viện / Sự kiện / Mua hàng</label>
-                    <input type="text" id="inputEvent" placeholder="Nhập tên..." required maxlength="300">
+                <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 16px;">
+                    <div class="form-group">
+                        <label id="labelFormEvent">Tên Bệnh viện / Sự kiện / Mua hàng</label>
+                        <input type="text" id="inputEvent" placeholder="Nhập tên..." required maxlength="300">
+                    </div>
+                    <div class="form-group">
+                        <label>Sale phụ trách</label>
+                        <input type="text" id="inputSale" placeholder="Tên Sale..." maxlength="100">
+                    </div>
                 </div>
                 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
@@ -335,7 +342,7 @@
                 }
             });
 
-            // 2. KHỞI TẠO KẾT NỐI KÍN (ẨN KHỎI GLOBAL WINDOW)
+            // 2. KHỞI TẠO KẾT NỐI KÍN
             const _0x1a = atob('aHR0cHM6Ly9qeGx0ZGl3bnZ6bHpzZmtmcmRpZC5zdXBhYmFzZS5jbw==');
             const _0x2b = atob('c2JfcHVibGlzaGFibGVfNHJKcDZaZ1Y3R0lnVzEtTWFqZmZ6Z19FemozYzRLUQ==');
             const db = window.supabase.createClient(_0x1a, _0x2b);
@@ -359,7 +366,7 @@
 
             async function loadData() {
                 const tableBody = document.getElementById('dataTableBody');
-                tableBody.innerHTML = '<tr class="loader-row"><td colspan="10">Đang tải dữ liệu...</td></tr>';
+                tableBody.innerHTML = '<tr class="loader-row"><td colspan="11">Đang tải dữ liệu...</td></tr>';
 
                 try {
                     const { data, error } = await db.from('websitetracking')
@@ -369,14 +376,14 @@
                         .order('id', { ascending: false });
 
                     if (error) {
-                        tableBody.innerHTML = `<tr class="loader-row"><td colspan="10" style="color:red">Lỗi cơ sở dữ liệu: ${escapeHTML(error.message)}</td></tr>`;
+                        tableBody.innerHTML = `<tr class="loader-row"><td colspan="11" style="color:red">Lỗi cơ sở dữ liệu: ${escapeHTML(error.message)}</td></tr>`;
                         return;
                     }
 
                     allData = data || [];
                     renderTable(allData);
                 } catch (err) {
-                    tableBody.innerHTML = `<tr class="loader-row"><td colspan="10" style="color:red">Lỗi kết nối máy chủ. Vui lòng kiểm tra lại mạng.</td></tr>`;
+                    tableBody.innerHTML = `<tr class="loader-row"><td colspan="11" style="color:red">Lỗi kết nối máy chủ. Vui lòng kiểm tra lại mạng.</td></tr>`;
                 }
             }
 
@@ -407,7 +414,7 @@
                 tableBody.innerHTML = '';
 
                 if (dataArray.length === 0) {
-                    tableBody.innerHTML = '<tr class="loader-row"><td colspan="10">Chưa có dữ liệu cho mục này.</td></tr>';
+                    tableBody.innerHTML = '<tr class="loader-row"><td colspan="11">Chưa có dữ liệu cho mục này.</td></tr>';
                     updateDashboard(0, 0, 0);
                     return;
                 }
@@ -458,6 +465,7 @@
                         ${typeHtml}
                         <td>${displayDate}</td>
                         <td class="event-name">${escapeHTML(item.name || '-')}</td>
+                        <td>${escapeHTML(item.sale || '-')}</td>
                         <td>${escapeHTML(item.medcompli_id || '-')}</td>
                         <td>${escapeHTML(item.amount || '0')}</td>
                         <td class="col-quyenloi" title="${safeQuyenLoi}">${safeQuyenLoi || '-'}</td>
@@ -520,7 +528,7 @@
                 document.getElementById('pendingPayments').innerText = pendingCount;
             }
 
-            // Ủy quyền sự kiện Sửa / Xóa (không lộ hàm ra ngoài)
+            // Ủy quyền sự kiện Sửa / Xóa
             document.getElementById('dataTableBody').addEventListener('click', async function(e) {
                 const btn = e.target.closest('.action-btn');
                 if (!btn) return;
@@ -537,10 +545,11 @@
                     datePicker.setDate(item.date);
 
                     document.getElementById('inputEvent').value = item.name || '';
-                    document.getElementById('inputMedcompli').value = item.medcompli_id || '';
+                    document.getElementById('inputSale').value = (item.sale && item.sale !== '-') ? item.sale : '';
+                    document.getElementById('inputMedcompli').value = (item.medcompli_id && item.medcompli_id !== '-') ? item.medcompli_id : '';
                     document.getElementById('inputAmount').value = item.amount || '';
-                    document.getElementById('inputQuyenLoi').value = item.quyen_loi || '';
-                    document.getElementById('inputNote').value = item.note || '';
+                    document.getElementById('inputQuyenLoi').value = (item.quyen_loi && item.quyen_loi !== '-') ? item.quyen_loi : '';
+                    document.getElementById('inputNote').value = (item.note && item.note !== '-') ? item.note : '';
 
                     document.getElementById('statusSelectorsGroup').style.display = 'none';
                     document.getElementById('modalOverlay').style.display = 'flex';
@@ -561,6 +570,7 @@
                 const keyword = this.value.toLowerCase();
                 const filteredData = allData.filter(item => {
                     return (item.name && item.name.toLowerCase().includes(keyword)) ||
+                           (item.sale && item.sale.toLowerCase().includes(keyword)) ||
                            (item.medcompli_id && item.medcompli_id.toLowerCase().includes(keyword));
                 });
                 renderTable(filteredData);
@@ -592,6 +602,7 @@
                     event_type: (currentCategory === 'event') ? document.getElementById('inputType').value : 'purchase',
                     date: document.getElementById('inputDate').value,
                     name: document.getElementById('inputEvent').value.trim(),
+                    sale: document.getElementById('inputSale').value.trim() || '-',
                     medcompli_id: document.getElementById('inputMedcompli').value.trim() || '-',
                     amount: document.getElementById('inputAmount').value.trim() || '0',
                     quyen_loi: document.getElementById('inputQuyenLoi').value.trim() || '-',
