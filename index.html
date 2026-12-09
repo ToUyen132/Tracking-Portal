@@ -137,11 +137,8 @@
         .loader-row td { text-align: center; padding: 30px !important; color: var(--text-gray); font-style: italic; }
 
         /* ----- MÀU NỀN TRẠNG THÁI (DONE / OVERDUE) ----- */
-        /* Dòng Đã Done -> Xanh lá nhạt */
         tr.row-done, tr.row-done td:first-child { background-color: #F0FDF4 !important; }
         tr.row-done:hover, tr.row-done:hover td:first-child { background-color: #DCFCE7 !important; }
-        
-        /* Dòng Quá Hạn (Chưa Done) -> Đỏ nhạt */
         tr.row-overdue, tr.row-overdue td:first-child { background-color: #FEF2F2 !important; }
         tr.row-overdue:hover, tr.row-overdue:hover td:first-child { background-color: #FEE2E2 !important; }
     </style>
@@ -322,8 +319,7 @@
     <script>
         // KẾT NỐI SUPABASE
         const { createClient } = supabase;
-        // BẠN HÃY DÁN URL CỦA DỰ ÁN MỚI VÀO ĐÂY NẾU NÓ ĐÃ BỊ THAY ĐỔI
-        const supabaseUrl = 'https://nmoearnvuvj.supabase.co'; 
+        const supabaseUrl = 'https://jxltdiwnvzlzsfkfrdid.supabase.co'; 
         const supabaseKey = 'sb_publishable_4rJp6ZgV7GIgW1-Majffzg_Ezj3c4KQ';
         const db = createClient(supabaseUrl, supabaseKey);
 
@@ -338,19 +334,23 @@
             const tableBody = document.getElementById('dataTableBody');
             tableBody.innerHTML = '<tr class="loader-row"><td colspan="10">Đang tải dữ liệu...</td></tr>';
             
-            const { data, error } = await db.from('websitetracking')
-                                        .select('*')
-                                        .eq('category', currentCategory)
-                                        .eq('year', currentYear)
-                                        .order('id', { ascending: false });
-            
-            if (error) {
-                tableBody.innerHTML = `<tr class="loader-row"><td colspan="10" style="color:red">Lỗi tải dữ liệu: ${error.message}</td></tr>`;
-                return;
+            try {
+                const { data, error } = await db.from('websitetracking')
+                                            .select('*')
+                                            .eq('category', currentCategory)
+                                            .eq('year', currentYear)
+                                            .order('id', { ascending: false });
+                
+                if (error) {
+                    tableBody.innerHTML = `<tr class="loader-row"><td colspan="10" style="color:red">Lỗi cơ sở dữ liệu: ${error.message}</td></tr>`;
+                    return;
+                }
+                
+                allData = data || [];
+                renderTable(allData);
+            } catch (err) {
+                tableBody.innerHTML = `<tr class="loader-row"><td colspan="10" style="color:red">Lỗi kết nối: ${err.message}. Vui lòng kiểm tra lại kết nối mạng hoặc tiện ích chặn quảng cáo trên trình duyệt.</td></tr>`;
             }
-            
-            allData = data || [];
-            renderTable(allData);
         }
 
         function formatDisplayDate(rawStr) {
@@ -473,17 +473,24 @@
                     const rowId = cell.closest('tr').getAttribute('data-id');
                     const updateField = (type === 'closeout') ? { close_out: newVal } : { payment: newVal };
                     
-                    this.disabled = true;
-                    const { error } = await db.from('websitetracking').update(updateField).eq('id', rowId);
-                    this.disabled = false;
-                    
-                    if(!error) {
-                        cell.dataset.value = newVal;
-                        let newClass = 'na';
-                        if(newVal.toLowerCase().includes('đã')) newClass = 'done';
-                        else if(newVal.toLowerCase().includes('chưa') && newVal !== 'Chưa có') newClass = 'pending';
-                        this.className = `status-select ${newClass}`;
-                        loadData(); // Tải lại để update Dashboard và Màu nền
+                    try {
+                        this.disabled = true;
+                        const { error } = await db.from('websitetracking').update(updateField).eq('id', rowId);
+                        this.disabled = false;
+                        
+                        if(error) {
+                            alert("Lỗi cơ sở dữ liệu: " + error.message);
+                        } else {
+                            cell.dataset.value = newVal;
+                            let newClass = 'na';
+                            if(newVal.toLowerCase().includes('đã')) newClass = 'done';
+                            else if(newVal.toLowerCase().includes('chưa') && newVal !== 'Chưa có') newClass = 'pending';
+                            this.className = `status-select ${newClass}`;
+                            loadData(); // Tải lại để update Dashboard và Màu nền
+                        }
+                    } catch (err) {
+                        this.disabled = false;
+                        alert("Lỗi mạng (Failed to fetch). Vui lòng kiểm tra lại kết nối.");
                     }
                 });
                 cell.appendChild(select);
@@ -511,9 +518,13 @@
         // XÓA DỮ LIỆU
         async function deleteRecord(id) {
             if(confirm('Bạn có chắc chắn muốn xóa dữ liệu này? Hành động này không thể hoàn tác.')) {
-                const { error } = await db.from('websitetracking').delete().eq('id', id);
-                if(!error) loadData();
-                else alert("Lỗi khi xóa: " + error.message);
+                try {
+                    const { error } = await db.from('websitetracking').delete().eq('id', id);
+                    if(!error) loadData();
+                    else alert("Lỗi khi xóa: " + error.message);
+                } catch(err) {
+                    alert("Lỗi mạng (Failed to fetch). Không thể gửi lệnh xóa.");
+                }
             }
         }
 
@@ -570,27 +581,31 @@
                 note: document.getElementById('inputNote').value || '-'
             };
 
-            let error;
-            if(editId) {
-                // Sửa
-                const res = await db.from('websitetracking').update(payload).eq('id', editId);
-                error = res.error;
-            } else {
-                // Thêm mới
-                payload.close_out = document.getElementById('inputCloseout').value;
-                payload.payment = document.getElementById('inputPayment').value;
-                const res = await db.from('websitetracking').insert([payload]);
-                error = res.error;
-            }
+            try {
+                let error;
+                if(editId) {
+                    const res = await db.from('websitetracking').update(payload).eq('id', editId);
+                    error = res.error;
+                } else {
+                    payload.close_out = document.getElementById('inputCloseout').value;
+                    payload.payment = document.getElementById('inputPayment').value;
+                    const res = await db.from('websitetracking').insert([payload]);
+                    error = res.error;
+                }
 
-            btnSubmit.disabled = false;
-            btnSubmit.innerHTML = '<i class="fa-solid fa-check"></i> Lưu Thông Tin';
+                btnSubmit.disabled = false;
+                btnSubmit.innerHTML = '<i class="fa-solid fa-check"></i> Lưu Thông Tin';
 
-            if(error) {
-                alert("Lỗi lưu dữ liệu: " + error.message);
-            } else {
-                document.getElementById('modalOverlay').style.display = 'none';
-                loadData(); // Cập nhật lại bảng
+                if(error) {
+                    alert("Lỗi cơ sở dữ liệu: " + error.message);
+                } else {
+                    document.getElementById('modalOverlay').style.display = 'none';
+                    loadData();
+                }
+            } catch (err) {
+                btnSubmit.disabled = false;
+                btnSubmit.innerHTML = '<i class="fa-solid fa-check"></i> Lưu Thông Tin';
+                alert("Lỗi kết nối: " + err.message + "\nVui lòng thử mở trên tab ẩn danh hoặc kiểm tra lại kết nối mạng.");
             }
         });
 
