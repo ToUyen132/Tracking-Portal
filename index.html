@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-Content-Type-Options" content="nosniff">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>Tracking Portal</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
@@ -18,7 +20,8 @@
             --sidebar-width-collapsed: 72px; --sidebar-width-expanded: 240px;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
-        body { background-color: var(--bg-color); color: var(--text-dark); height: 100vh; display: flex; overflow: hidden; }
+        body { background-color: var(--bg-color); color: var(--text-dark); height: 100vh; display: flex; overflow: hidden; user-select: none; }
+        input, textarea, select, td { user-select: text; }
 
         /* Sidebar */
         .sidebar { width: var(--sidebar-width-collapsed); background-color: var(--sidebar-bg); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; padding: 20px 0; flex-shrink: 0; z-index: 100; transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1); position: absolute; left: 0; top: 0; height: 100%; overflow: hidden; }
@@ -113,7 +116,7 @@
         /* Actions */
         .action-actions { display: flex; align-items: center; justify-content: center; gap: 8px; }
         .action-btn { background: none; border: 1px solid var(--border-color); cursor: pointer; color: var(--primary); width: 32px; height: 32px; border-radius: 6px; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
-        .action-btn i { font-size: 13px; }
+        .action-btn i { font-size: 13px; pointer-events: none; }
         .btn-edit:hover { background: #EBF1FA; border-color: var(--primary); }
         .btn-delete { color: #64748B; }
         .btn-delete:hover { color: #EF4444; background: #FEE2E2; border-color: #EF4444; }
@@ -131,12 +134,11 @@
         .modal-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 30px; }
         .btn-cancel { background: #F1F5F9; color: var(--text-gray); border: 1px solid var(--border-color); padding: 10px 20px; font-size: 13px; border-radius: var(--radius-full); cursor: pointer; font-weight: 600; }
         .btn-cancel:hover { background: #E2E8F0; color: var(--text-dark); }
-        .d-none { display: none !important; }
 
         /* Loader */
         .loader-row td { text-align: center; padding: 30px !important; color: var(--text-gray); font-style: italic; }
 
-        /* ----- MÀU NỀN TRẠNG THÁI (DONE / OVERDUE) ----- */
+        /* Màu nền trạng thái */
         tr.row-done, tr.row-done td:first-child { background-color: #F0FDF4 !important; }
         tr.row-done:hover, tr.row-done:hover td:first-child { background-color: #DCFCE7 !important; }
         tr.row-overdue, tr.row-overdue td:first-child { background-color: #FEF2F2 !important; }
@@ -242,7 +244,7 @@
     <div class="modal-overlay" id="modalOverlay">
         <div class="modal">
             <h3 id="modalTitle"><i class="fa-regular fa-pen-to-square"></i><span>Thêm Mới</span></h3>
-            <form id="dataForm">
+            <form id="dataForm" autocomplete="off">
                 <input type="hidden" id="editRowId" value="">
                 
                 <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 16px;">
@@ -261,27 +263,27 @@
                 
                 <div class="form-group">
                     <label id="labelFormEvent">Tên Bệnh viện / Sự kiện / Mua hàng</label>
-                    <input type="text" id="inputEvent" placeholder="Nhập tên..." required>
+                    <input type="text" id="inputEvent" placeholder="Nhập tên..." required maxlength="300">
                 </div>
                 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
                     <div class="form-group">
                         <label>Mã ID</label>
-                        <input type="text" id="inputMedcompli" placeholder="Nhập mã...">
+                        <input type="text" id="inputMedcompli" placeholder="Nhập mã..." maxlength="100">
                     </div>
                     <div class="form-group">
                         <label>Số tiền (VNĐ)</label>
-                        <input type="text" id="inputAmount" placeholder="VD: 50,000,000" required>
+                        <input type="text" id="inputAmount" placeholder="VD: 50,000,000" required maxlength="30">
                     </div>
                 </div>
 
                 <div class="form-group">
                     <label id="labelFormQuyenLoi">Quyền lợi / Nhà cung cấp</label>
-                    <textarea id="inputQuyenLoi" placeholder="Nhập thông tin..."></textarea>
+                    <textarea id="inputQuyenLoi" placeholder="Nhập thông tin..." maxlength="1000"></textarea>
                 </div>
                 <div class="form-group">
                     <label>Ghi chú</label>
-                    <textarea id="inputNote" placeholder="Ghi chú thêm..."></textarea>
+                    <textarea id="inputNote" placeholder="Ghi chú thêm..." maxlength="1000"></textarea>
                 </div>
 
                 <div id="statusSelectorsGroup" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
@@ -311,345 +313,358 @@
         </div>
     </div>
 
-    <!-- Script Thư Viện Lịch & Supabase -->
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="https://npmcdn.com/flatpickr/dist/l10n/vn.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <script>
-        // KẾT NỐI SUPABASE
-        const { createClient } = supabase;
-        const supabaseUrl = 'https://jxltdiwnvzlzsfkfrdid.supabase.co'; 
-        const supabaseKey = 'sb_publishable_4rJp6ZgV7GIgW1-Majffzg_Ezj3c4KQ';
-        const db = createClient(supabaseUrl, supabaseKey);
+        (function() {
+            "use strict";
 
-        let currentCategory = 'event'; 
-        let currentYear = '2026';      
-        let allData = []; 
+            // 1. BẢO VỆ GIAO DIỆN & CHỐNG SOI MÃ NGUỒN
+            document.addEventListener('contextmenu', e => e.preventDefault());
+            document.addEventListener('keydown', e => {
+                if (
+                    e.key === 'F12' ||
+                    (e.ctrlKey && e.shiftKey && ['I', 'J', 'C', 'i', 'j', 'c'].includes(e.key)) ||
+                    (e.ctrlKey && ['U', 'S', 'u', 's'].includes(e.key)) ||
+                    (e.metaKey && e.altKey && ['I', 'J', 'C', 'i', 'j', 'c'].includes(e.key))
+                ) {
+                    e.preventDefault();
+                    return false;
+                }
+            });
 
-        const datePicker = flatpickr("#inputDate", { mode: "range", dateFormat: "d.m.Y", locale: "vn" });
+            // 2. KHỞI TẠO KẾT NỐI KÍN (ẨN KHỎI GLOBAL WINDOW)
+            const _0x1a = atob('aHR0cHM6Ly9qeGx0ZGl3bnZ6bHpzZmtmcmRpZC5zdXBhYmFzZS5jbw==');
+            const _0x2b = atob('c2JfcHVibGlzaGFibGVfNHJKcDZaZ1Y3R0lnVzEtTWFqZmZ6Z19FemozYzRLUQ==');
+            const db = window.supabase.createClient(_0x1a, _0x2b);
 
-        // TẢI DỮ LIỆU TỪ SUPABASE
-        async function loadData() {
-            const tableBody = document.getElementById('dataTableBody');
-            tableBody.innerHTML = '<tr class="loader-row"><td colspan="10">Đang tải dữ liệu...</td></tr>';
-            
-            try {
-                const { data, error } = await db.from('websitetracking')
-                                            .select('*')
-                                            .eq('category', currentCategory)
-                                            .eq('year', currentYear)
-                                            .order('id', { ascending: false });
-                
-                if (error) {
-                    tableBody.innerHTML = `<tr class="loader-row"><td colspan="10" style="color:red">Lỗi cơ sở dữ liệu: ${error.message}</td></tr>`;
+            let currentCategory = 'event';
+            let currentYear = '2026';
+            let allData = [];
+
+            const datePicker = flatpickr("#inputDate", { mode: "range", dateFormat: "d.m.Y", locale: "vn" });
+
+            // 3. HÀM LỌC MÃ ĐỘC XSS
+            function escapeHTML(str) {
+                if (str === null || str === undefined) return '';
+                return String(str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            async function loadData() {
+                const tableBody = document.getElementById('dataTableBody');
+                tableBody.innerHTML = '<tr class="loader-row"><td colspan="10">Đang tải dữ liệu...</td></tr>';
+
+                try {
+                    const { data, error } = await db.from('websitetracking')
+                        .select('*')
+                        .eq('category', currentCategory)
+                        .eq('year', currentYear)
+                        .order('id', { ascending: false });
+
+                    if (error) {
+                        tableBody.innerHTML = `<tr class="loader-row"><td colspan="10" style="color:red">Lỗi cơ sở dữ liệu: ${escapeHTML(error.message)}</td></tr>`;
+                        return;
+                    }
+
+                    allData = data || [];
+                    renderTable(allData);
+                } catch (err) {
+                    tableBody.innerHTML = `<tr class="loader-row"><td colspan="10" style="color:red">Lỗi kết nối máy chủ. Vui lòng kiểm tra lại mạng.</td></tr>`;
+                }
+            }
+
+            function formatDisplayDate(rawStr) {
+                if (!rawStr || !rawStr.includes(' to ')) return escapeHTML(rawStr);
+                const parts = rawStr.split(' to ');
+                const [d1, m1, y1] = parts[0].split('.');
+                const [d2, m2, y2] = parts[1].split('.');
+                if (y1 === y2 && m1 === m2) return escapeHTML(`${d1} - ${d2}.${m2}.${y2}`);
+                return escapeHTML(`${parts[0]} - ${parts[1]}`);
+            }
+
+            function isEventOverdue(dateString) {
+                if (!dateString) return false;
+                const endStr = dateString.includes(' to ') ? dateString.split(' to ')[1] : dateString;
+                const parts = endStr.split('.');
+                if (parts.length === 3) {
+                    const endDate = new Date(parts[2], parts[1] - 1, parts[0]);
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    return endDate < today;
+                }
+                return false;
+            }
+
+            function renderTable(dataArray) {
+                const tableBody = document.getElementById('dataTableBody');
+                tableBody.innerHTML = '';
+
+                if (dataArray.length === 0) {
+                    tableBody.innerHTML = '<tr class="loader-row"><td colspan="10">Chưa có dữ liệu cho mục này.</td></tr>';
+                    updateDashboard(0, 0, 0);
                     return;
                 }
-                
-                allData = data || [];
-                renderTable(allData);
-            } catch (err) {
-                tableBody.innerHTML = `<tr class="loader-row"><td colspan="10" style="color:red">Lỗi kết nối: ${err.message}. Vui lòng kiểm tra lại kết nối mạng hoặc tiện ích chặn quảng cáo trên trình duyệt.</td></tr>`;
-            }
-        }
 
-        function formatDisplayDate(rawStr) {
-            if (!rawStr || !rawStr.includes(' to ')) return rawStr;
-            const parts = rawStr.split(' to ');
-            const [d1, m1, y1] = parts[0].split('.');
-            const [d2, m2, y2] = parts[1].split('.');
-            if (y1 === y2 && m1 === m2) return `${d1} - ${d2}.${m2}.${y2}`;
-            return `${parts[0]} - ${parts[1]}`;
-        }
+                let totalBudget = 0;
+                let pendingCount = 0;
 
-        // HÀM KIỂM TRA QUÁ HẠN SO VỚI HÔM NAY
-        function isEventOverdue(dateString) {
-            if (!dateString) return false;
-            let endStr = dateString.includes(' to ') ? dateString.split(' to ')[1] : dateString;
-            
-            const parts = endStr.split('.');
-            if (parts.length === 3) {
-                const endDate = new Date(parts[2], parts[1] - 1, parts[0]);
-                const today = new Date();
-                today.setHours(0, 0, 0, 0); 
-                return endDate < today;
-            }
-            return false;
-        }
+                dataArray.forEach(item => {
+                    const tr = document.createElement('tr');
+                    const safeId = escapeHTML(item.id);
+                    tr.setAttribute('data-id', safeId);
 
-        // RENDER BẢNG DỮ LIỆU
-        function renderTable(dataArray) {
-            const tableBody = document.getElementById('dataTableBody');
-            tableBody.innerHTML = '';
+                    const cleanAmount = String(item.amount || '0').replace(/,/g, '');
+                    totalBudget += Number(cleanAmount) || 0;
+                    if (item.payment === 'Chưa TT') pendingCount++;
 
-            if (dataArray.length === 0) {
-                tableBody.innerHTML = '<tr class="loader-row"><td colspan="10">Chưa có dữ liệu cho mục này.</td></tr>';
-                updateDashboard(0, 0, 0);
-                return;
-            }
+                    const cOut = item.close_out || 'Chưa có';
+                    const pMent = item.payment || 'Chưa có';
 
-            let totalBudget = 0;
-            let pendingCount = 0;
+                    let isDone = false;
+                    if (cOut === 'Đã close' && pMent === 'Đã TT') isDone = true;
+                    else if (cOut === 'Đã close' && pMent === 'Chưa có') isDone = true;
+                    else if (pMent === 'Đã TT' && cOut === 'Chưa có') isDone = true;
 
-            dataArray.forEach(item => {
-                const tr = document.createElement('tr');
-                tr.setAttribute('data-id', item.id);
-                
-                // Tính toán Dashboard
-                const cleanAmount = (item.amount || '0').replace(/,/g, '');
-                totalBudget += Number(cleanAmount);
-                if (item.payment === 'Chưa TT') pendingCount++;
+                    if (isDone) tr.classList.add('row-done');
+                    else if (isEventOverdue(item.date)) tr.classList.add('row-overdue');
 
-                // ----- LOGIC MÀU NỀN DONE / QUÁ HẠN -----
-                const cOut = item.close_out || 'Chưa có';
-                const pMent = item.payment || 'Chưa có';
-                
-                let isDone = false;
-                if (cOut === 'Đã close' && pMent === 'Đã TT') isDone = true;
-                else if (cOut === 'Đã close' && pMent === 'Chưa có') isDone = true;
-                else if (pMent === 'Đã TT' && cOut === 'Chưa có') isDone = true;
-
-                const isOverdue = isEventOverdue(item.date);
-
-                if (isDone) tr.classList.add('row-done');
-                else if (isOverdue) tr.classList.add('row-overdue');
-
-                // Phân loại Html
-                let typeHtml = '';
-                if (currentCategory === 'event') {
-                    const typeLabel = (item.event_type === 'thirdparty') ? '3rd Party' : 'Stand Alone';
-                    const typeClass = (item.event_type === 'thirdparty') ? 'cat-thirdparty' : 'cat-standalone';
-                    typeHtml = `<td class="col-type"><span class="cat-label ${typeClass}">${typeLabel}</span></td>`;
-                } else {
-                    typeHtml = `<td class="col-type" style="display:none;"></td>`;
-                }
-
-                const displayDate = formatDisplayDate(item.date);
-                
-                tr.innerHTML = `
-                    <td>
-                        <div class="action-actions">
-                            <button class="action-btn btn-edit" onclick="openEditModal(${item.id})"><i class="fa-regular fa-pen-to-square"></i></button>
-                            <button class="action-btn btn-delete" onclick="deleteRecord(${item.id})"><i class="fa-regular fa-trash-can"></i></button>
-                        </div>
-                    </td>
-                    ${typeHtml}
-                    <td>${displayDate}</td>
-                    <td class="event-name">${item.name || '-'}</td>
-                    <td>${item.medcompli_id || '-'}</td>
-                    <td>${item.amount || '0'}</td>
-                    <td class="col-quyenloi" title="${item.quyen_loi || ''}">${item.quyen_loi || '-'}</td>
-                    <td class="col-note" title="${item.note || ''}">${item.note || '-'}</td>
-                    <td class="status-cell" data-type="closeout" data-value="${cOut}"></td>
-                    <td class="status-cell" data-type="payment" data-value="${pMent}"></td>
-                `;
-                tableBody.appendChild(tr);
-            });
-
-            // Render Selectors cho trạng thái
-            document.querySelectorAll('.status-cell').forEach(cell => {
-                const val = cell.dataset.value;
-                const type = cell.dataset.type;
-                const options = (type === 'closeout') ? ["Chưa có", "Đã close", "Chưa close"] : ["Chưa có", "Đã TT", "Chưa TT"];
-                
-                let selectClass = 'na';
-                if(val.toLowerCase().includes('đã')) selectClass = 'done';
-                else if(val.toLowerCase().includes('chưa') && val !== 'Chưa có') selectClass = 'pending';
-                
-                const select = document.createElement('select');
-                select.className = `status-select ${selectClass}`;
-                
-                options.forEach(opt => {
-                    const option = document.createElement('option');
-                    option.value = opt;
-                    option.textContent = (opt === 'Chưa có' ? '● ' : '● ') + opt;
-                    if (opt === val) option.selected = true;
-                    select.appendChild(option);
-                });
-                
-                // Thay đổi trạng thái trực tiếp trên Supabase
-                select.addEventListener('change', async function() {
-                    const newVal = this.value;
-                    const rowId = cell.closest('tr').getAttribute('data-id');
-                    const updateField = (type === 'closeout') ? { close_out: newVal } : { payment: newVal };
-                    
-                    try {
-                        this.disabled = true;
-                        const { error } = await db.from('websitetracking').update(updateField).eq('id', rowId);
-                        this.disabled = false;
-                        
-                        if(error) {
-                            alert("Lỗi cơ sở dữ liệu: " + error.message);
-                        } else {
-                            cell.dataset.value = newVal;
-                            let newClass = 'na';
-                            if(newVal.toLowerCase().includes('đã')) newClass = 'done';
-                            else if(newVal.toLowerCase().includes('chưa') && newVal !== 'Chưa có') newClass = 'pending';
-                            this.className = `status-select ${newClass}`;
-                            loadData(); // Tải lại để update Dashboard và Màu nền
-                        }
-                    } catch (err) {
-                        this.disabled = false;
-                        alert("Lỗi mạng (Failed to fetch). Vui lòng kiểm tra lại kết nối.");
+                    let typeHtml = '';
+                    if (currentCategory === 'event') {
+                        const typeLabel = (item.event_type === 'thirdparty') ? '3rd Party' : 'Stand Alone';
+                        const typeClass = (item.event_type === 'thirdparty') ? 'cat-thirdparty' : 'cat-standalone';
+                        typeHtml = `<td class="col-type"><span class="cat-label ${typeClass}">${typeLabel}</span></td>`;
+                    } else {
+                        typeHtml = `<td class="col-type" style="display:none;"></td>`;
                     }
+
+                    const displayDate = formatDisplayDate(item.date);
+                    const safeQuyenLoi = escapeHTML(item.quyen_loi || '');
+                    const safeNote = escapeHTML(item.note || '');
+
+                    tr.innerHTML = `
+                        <td>
+                            <div class="action-actions">
+                                <button type="button" class="action-btn btn-edit" data-action="edit" data-id="${safeId}"><i class="fa-regular fa-pen-to-square"></i></button>
+                                <button type="button" class="action-btn btn-delete" data-action="delete" data-id="${safeId}"><i class="fa-regular fa-trash-can"></i></button>
+                            </div>
+                        </td>
+                        ${typeHtml}
+                        <td>${displayDate}</td>
+                        <td class="event-name">${escapeHTML(item.name || '-')}</td>
+                        <td>${escapeHTML(item.medcompli_id || '-')}</td>
+                        <td>${escapeHTML(item.amount || '0')}</td>
+                        <td class="col-quyenloi" title="${safeQuyenLoi}">${safeQuyenLoi || '-'}</td>
+                        <td class="col-note" title="${safeNote}">${safeNote || '-'}</td>
+                        <td class="status-cell" data-type="closeout" data-value="${escapeHTML(cOut)}"></td>
+                        <td class="status-cell" data-type="payment" data-value="${escapeHTML(pMent)}"></td>
+                    `;
+                    tableBody.appendChild(tr);
                 });
-                cell.appendChild(select);
+
+                document.querySelectorAll('.status-cell').forEach(cell => {
+                    const val = cell.dataset.value;
+                    const type = cell.dataset.type;
+                    const options = (type === 'closeout') ? ["Chưa có", "Đã close", "Chưa close"] : ["Chưa có", "Đã TT", "Chưa TT"];
+
+                    let selectClass = 'na';
+                    if (val.toLowerCase().includes('đã')) selectClass = 'done';
+                    else if (val.toLowerCase().includes('chưa') && val !== 'Chưa có') selectClass = 'pending';
+
+                    const select = document.createElement('select');
+                    select.className = `status-select ${selectClass}`;
+
+                    options.forEach(opt => {
+                        const option = document.createElement('option');
+                        option.value = opt;
+                        option.textContent = '● ' + opt;
+                        if (opt === val) option.selected = true;
+                        select.appendChild(option);
+                    });
+
+                    select.addEventListener('change', async function() {
+                        const newVal = this.value;
+                        const rowId = cell.closest('tr').getAttribute('data-id');
+                        const updateField = (type === 'closeout') ? { close_out: newVal } : { payment: newVal };
+
+                        try {
+                            this.disabled = true;
+                            const { error } = await db.from('websitetracking').update(updateField).eq('id', rowId);
+                            this.disabled = false;
+
+                            if (error) {
+                                alert("Lỗi cơ sở dữ liệu: " + error.message);
+                            } else {
+                                loadData();
+                            }
+                        } catch (err) {
+                            this.disabled = false;
+                            alert("Lỗi kết nối mạng.");
+                        }
+                    });
+                    cell.appendChild(select);
+                });
+
+                updateDashboard(dataArray.length, totalBudget, pendingCount);
+            }
+
+            function updateDashboard(totalItems, totalBudget, pendingCount) {
+                document.getElementById('totalEvents').innerText = totalItems;
+                document.getElementById('totalBudget').innerText = totalBudget.toLocaleString('en-US') + ' đ';
+                document.getElementById('pendingPayments').innerText = pendingCount;
+            }
+
+            // Ủy quyền sự kiện Sửa / Xóa (không lộ hàm ra ngoài)
+            document.getElementById('dataTableBody').addEventListener('click', async function(e) {
+                const btn = e.target.closest('.action-btn');
+                if (!btn) return;
+                const id = btn.getAttribute('data-id');
+                const action = btn.getAttribute('data-action');
+
+                if (action === 'edit') {
+                    const item = allData.find(d => String(d.id) === String(id));
+                    if (!item) return;
+
+                    document.getElementById('modalTitle').querySelector('span').innerText = 'Chỉnh sửa dữ liệu';
+                    document.getElementById('editRowId').value = item.id;
+                    if (currentCategory === 'event') document.getElementById('inputType').value = item.event_type || 'thirdparty';
+                    datePicker.setDate(item.date);
+
+                    document.getElementById('inputEvent').value = item.name || '';
+                    document.getElementById('inputMedcompli').value = item.medcompli_id || '';
+                    document.getElementById('inputAmount').value = item.amount || '';
+                    document.getElementById('inputQuyenLoi').value = item.quyen_loi || '';
+                    document.getElementById('inputNote').value = item.note || '';
+
+                    document.getElementById('statusSelectorsGroup').style.display = 'none';
+                    document.getElementById('modalOverlay').style.display = 'flex';
+                } else if (action === 'delete') {
+                    if (confirm('Bạn có chắc chắn muốn xóa dữ liệu này? Hành động này không thể hoàn tác.')) {
+                        try {
+                            const { error } = await db.from('websitetracking').delete().eq('id', id);
+                            if (!error) loadData();
+                            else alert("Lỗi khi xóa: " + error.message);
+                        } catch (err) {
+                            alert("Lỗi kết nối mạng.");
+                        }
+                    }
+                }
             });
 
-            updateDashboard(dataArray.length, totalBudget, pendingCount);
-        }
-
-        function updateDashboard(totalItems, totalBudget, pendingCount) {
-            document.getElementById('totalEvents').innerText = totalItems;
-            document.getElementById('totalBudget').innerText = totalBudget.toLocaleString('en-US') + ' đ';
-            document.getElementById('pendingPayments').innerText = pendingCount;
-        }
-
-        // TÌM KIẾM
-        document.getElementById('searchInput').addEventListener('keyup', function() {
-            const keyword = this.value.toLowerCase();
-            const filteredData = allData.filter(item => {
-                return (item.name && item.name.toLowerCase().includes(keyword)) || 
-                       (item.medcompli_id && item.medcompli_id.toLowerCase().includes(keyword));
+            document.getElementById('searchInput').addEventListener('keyup', function() {
+                const keyword = this.value.toLowerCase();
+                const filteredData = allData.filter(item => {
+                    return (item.name && item.name.toLowerCase().includes(keyword)) ||
+                           (item.medcompli_id && item.medcompli_id.toLowerCase().includes(keyword));
+                });
+                renderTable(filteredData);
             });
-            renderTable(filteredData);
-        });
 
-        // XÓA DỮ LIỆU
-        async function deleteRecord(id) {
-            if(confirm('Bạn có chắc chắn muốn xóa dữ liệu này? Hành động này không thể hoàn tác.')) {
+            document.getElementById('btnAddNew').addEventListener('click', () => {
+                document.getElementById('editRowId').value = '';
+                document.getElementById('modalTitle').querySelector('span').innerText = 'Thêm Mới';
+                document.getElementById('dataForm').reset();
+                datePicker.clear();
+                document.getElementById('statusSelectorsGroup').style.display = 'grid';
+                document.getElementById('modalOverlay').style.display = 'flex';
+            });
+
+            document.getElementById('btnCancel').addEventListener('click', () => {
+                document.getElementById('modalOverlay').style.display = 'none';
+            });
+
+            document.getElementById('dataForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btnSubmit = document.getElementById('btnSubmitForm');
+                btnSubmit.disabled = true;
+                btnSubmit.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang lưu...';
+
+                const editId = document.getElementById('editRowId').value;
+                const payload = {
+                    year: currentYear,
+                    category: currentCategory,
+                    event_type: (currentCategory === 'event') ? document.getElementById('inputType').value : 'purchase',
+                    date: document.getElementById('inputDate').value,
+                    name: document.getElementById('inputEvent').value.trim(),
+                    medcompli_id: document.getElementById('inputMedcompli').value.trim() || '-',
+                    amount: document.getElementById('inputAmount').value.trim() || '0',
+                    quyen_loi: document.getElementById('inputQuyenLoi').value.trim() || '-',
+                    note: document.getElementById('inputNote').value.trim() || '-'
+                };
+
                 try {
-                    const { error } = await db.from('websitetracking').delete().eq('id', id);
-                    if(!error) loadData();
-                    else alert("Lỗi khi xóa: " + error.message);
-                } catch(err) {
-                    alert("Lỗi mạng (Failed to fetch). Không thể gửi lệnh xóa.");
+                    let error;
+                    if (editId) {
+                        const res = await db.from('websitetracking').update(payload).eq('id', editId);
+                        error = res.error;
+                    } else {
+                        payload.close_out = document.getElementById('inputCloseout').value;
+                        payload.payment = document.getElementById('inputPayment').value;
+                        const res = await db.from('websitetracking').insert([payload]);
+                        error = res.error;
+                    }
+
+                    btnSubmit.disabled = false;
+                    btnSubmit.innerHTML = '<i class="fa-solid fa-check"></i> Lưu Thông Tin';
+
+                    if (error) {
+                        alert("Lỗi cơ sở dữ liệu: " + error.message);
+                    } else {
+                        document.getElementById('modalOverlay').style.display = 'none';
+                        loadData();
+                    }
+                } catch (err) {
+                    btnSubmit.disabled = false;
+                    btnSubmit.innerHTML = '<i class="fa-solid fa-check"></i> Lưu Thông Tin';
+                    alert("Lỗi kết nối máy chủ.");
                 }
-            }
-        }
+            });
 
-        // MỞ MODAL SỬA
-        function openEditModal(id) {
-            const item = allData.find(d => d.id == id);
-            if(!item) return;
+            document.querySelectorAll('.main-tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.main-tab-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentCategory = btn.dataset.category;
 
-            document.getElementById('modalTitle').querySelector('span').innerText = 'Chỉnh sửa dữ liệu';
-            document.getElementById('editRowId').value = item.id;
-            
-            if(currentCategory === 'event') document.getElementById('inputType').value = item.event_type || 'thirdparty';
-            datePicker.setDate(item.date);
-            
-            document.getElementById('inputEvent').value = item.name || '';
-            document.getElementById('inputMedcompli').value = item.medcompli_id || '';
-            document.getElementById('inputAmount').value = item.amount || '';
-            document.getElementById('inputQuyenLoi').value = item.quyen_loi || '';
-            document.getElementById('inputNote').value = item.note || '';
-            
-            document.getElementById('statusSelectorsGroup').style.display = 'none';
-            document.getElementById('modalOverlay').style.display = 'flex';
-        }
-
-        // THÊM MỚI
-        document.getElementById('btnAddNew').addEventListener('click', () => {
-            document.getElementById('editRowId').value = '';
-            document.getElementById('modalTitle').querySelector('span').innerText = `Thêm Mới`;
-            document.getElementById('dataForm').reset();
-            datePicker.clear();
-            document.getElementById('statusSelectorsGroup').style.display = 'grid';
-            document.getElementById('modalOverlay').style.display = 'flex';
-        });
-
-        document.getElementById('btnCancel').addEventListener('click', () => { document.getElementById('modalOverlay').style.display = 'none'; });
-
-        // LƯU FORM (THÊM / SỬA) VÀO SUPABASE
-        document.getElementById('dataForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const btnSubmit = document.getElementById('btnSubmitForm');
-            btnSubmit.disabled = true;
-            btnSubmit.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang lưu...';
-
-            const editId = document.getElementById('editRowId').value;
-            const payload = {
-                year: currentYear,
-                category: currentCategory,
-                event_type: (currentCategory === 'event') ? document.getElementById('inputType').value : 'purchase',
-                date: document.getElementById('inputDate').value,
-                name: document.getElementById('inputEvent').value,
-                medcompli_id: document.getElementById('inputMedcompli').value || '-',
-                amount: document.getElementById('inputAmount').value || '0',
-                quyen_loi: document.getElementById('inputQuyenLoi').value || '-',
-                note: document.getElementById('inputNote').value || '-'
-            };
-
-            try {
-                let error;
-                if(editId) {
-                    const res = await db.from('websitetracking').update(payload).eq('id', editId);
-                    error = res.error;
-                } else {
-                    payload.close_out = document.getElementById('inputCloseout').value;
-                    payload.payment = document.getElementById('inputPayment').value;
-                    const res = await db.from('websitetracking').insert([payload]);
-                    error = res.error;
-                }
-
-                btnSubmit.disabled = false;
-                btnSubmit.innerHTML = '<i class="fa-solid fa-check"></i> Lưu Thông Tin';
-
-                if(error) {
-                    alert("Lỗi cơ sở dữ liệu: " + error.message);
-                } else {
-                    document.getElementById('modalOverlay').style.display = 'none';
+                    if (currentCategory === 'event') {
+                        document.getElementById('tabBtn2026').innerText = 'Sự kiện 2026';
+                        document.getElementById('tabBtn2027').innerText = 'Sự kiện 2027';
+                        document.getElementById('colHeaderType').style.display = '';
+                        document.getElementById('groupType').style.display = '';
+                        document.getElementById('colHeaderName').innerText = 'Bệnh viện / Sự kiện';
+                    } else {
+                        document.getElementById('tabBtn2026').innerText = 'Mua hàng 2026';
+                        document.getElementById('tabBtn2027').innerText = 'Mua hàng 2027';
+                        document.getElementById('colHeaderType').style.display = 'none';
+                        document.getElementById('groupType').style.display = 'none';
+                        document.getElementById('colHeaderName').innerText = 'Hạng mục Mua Hàng';
+                    }
                     loadData();
-                }
-            } catch (err) {
-                btnSubmit.disabled = false;
-                btnSubmit.innerHTML = '<i class="fa-solid fa-check"></i> Lưu Thông Tin';
-                alert("Lỗi kết nối: " + err.message + "\nVui lòng thử mở trên tab ẩn danh hoặc kiểm tra lại kết nối mạng.");
-            }
-        });
-
-        // XỬ LÝ CHUYỂN TAB
-        document.querySelectorAll('.main-tab-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                document.querySelectorAll('.main-tab-btn').forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-                currentCategory = btn.dataset.category;
-                
-                if (currentCategory === 'event') {
-                    document.getElementById('tabBtn2026').innerText = 'Sự kiện 2026';
-                    document.getElementById('tabBtn2027').innerText = 'Sự kiện 2027';
-                    document.getElementById('colHeaderType').style.display = '';
-                    document.getElementById('groupType').style.display = '';
-                    document.getElementById('colHeaderName').innerText = 'Bệnh viện / Sự kiện';
-                } else {
-                    document.getElementById('tabBtn2026').innerText = 'Mua hàng 2026';
-                    document.getElementById('tabBtn2027').innerText = 'Mua hàng 2027';
-                    document.getElementById('colHeaderType').style.display = 'none';
-                    document.getElementById('groupType').style.display = 'none';
-                    document.getElementById('colHeaderName').innerText = 'Hạng mục Mua Hàng';
-                }
-                loadData();
+                });
             });
-        });
 
-        document.querySelectorAll('.sub-tab-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                document.querySelectorAll('.sub-tab-btn').forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-                currentYear = btn.dataset.year;
-                loadData();
+            document.querySelectorAll('.sub-tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.sub-tab-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentYear = btn.dataset.year;
+                    loadData();
+                });
             });
-        });
 
-        // Format tiền tệ
-        document.getElementById('inputAmount').addEventListener('input', function(e) {
-            let num = this.value.replace(/,/g, '').replace(/\D/g, '');
-            this.value = num ? Number(num).toLocaleString('en-US') : '';
-        });
+            document.getElementById('inputAmount').addEventListener('input', function() {
+                const num = this.value.replace(/,/g, '').replace(/\D/g, '');
+                this.value = num ? Number(num).toLocaleString('en-US') : '';
+            });
 
-        // Khởi động
-        loadData();
+            loadData();
+        })();
     </script>
 </body>
 </html>
